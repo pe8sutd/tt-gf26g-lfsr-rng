@@ -7,7 +7,7 @@
 `default_nettype none
 
 module rng_uart_tx #(
-    parameter DIV = 434  // clocks per bit
+    parameter DIV = 217  // clocks per bit
 ) (
     input  wire       clk,
     input  wire       rst,    // synchronous, active high

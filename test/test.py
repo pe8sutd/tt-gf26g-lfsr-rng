@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The same tests run on the RTL and on the gate-level netlist. Only pins are used.
-# The 1-second interval (50 million clocks) is checked by test/fullspeed.
+# The 1-second interval (25 million clocks) is checked by test/fullspeed.
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, Timer
 
-CLK_NS = 20
-DIV = 434
+CLK_NS = 40
+DIV = 217
 DEBOUNCE = 1 << 18
-FAST_TICK = 50_000
+FAST_TICK = 25_000
 SEG = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07,
        0x7F, 0x6F, 0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71]
 DASH = 0x40
@@ -132,12 +132,14 @@ async def test_switch_seed_start_stop(dut):
         for _ in range(12):
             expected.append(next(gen))
             assert await chip.next_number() == display(expected[-1])
-        await ClockCycles(dut.clk, 25_000)
+        await ClockCycles(dut.clk, 15_000)
         assert "".join(chip.rx) == "".join(line(n) for n in expected)
         dut._log.info(f"seed 0x3C: {expected}")
 
-        await chip.press()  # reset
+        sent = len(chip.rx)
+        await chip.press()  # reset, with bounce: nothing more may be sent
         chip.check_stopped()
+        assert len(chip.rx) == sent, "stray UART output while stopping"
 
 
 @cocotb.test()
@@ -197,7 +199,7 @@ async def test_all_displayed_values(dut):
         seen.add(n)
         count += 1
     assert gate_level or seen == set(range(-15, 16))
-    await ClockCycles(dut.clk, 25_000)
+    await ClockCycles(dut.clk, 15_000)
     gen = model(0xFF)
     assert "".join(chip.rx) == "".join(line(next(gen)) for _ in range(count))
     dut._log.info(f"{len(seen)} different values seen after {count} numbers")

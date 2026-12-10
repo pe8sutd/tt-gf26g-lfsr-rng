@@ -3,8 +3,8 @@
 The chip shows a new random number from -15 to +15 every second. The 7-segment display shows the magnitude as one hex digit, 0 to F, and the decimal point is the minus sign. So `F` is +15 and `F.` is -15.
 
 - **Random numbers:** a 16-bit LFSR (x^16 + x^15 + x^13 + x^4 + 1, period 65535) advances 16 steps for every number. Five bits are then read as a sign and a 4-bit magnitude. "Minus zero" is thrown away and drawn again, so all 31 values are equally likely. The same seed always gives the same sequence.
-- **Timer:** a counter divides the 50 MHz clock down to one number per second.
-- **Reset button:** the first press stops and resets the generator, and the display shows `-`. The next press starts it. The button is debounced for 5 ms, so hold it at least that long. The run/stop state is kept in flip-flops that `rst_n` does not clear. They are cleared by `ena`.
+- **Timer:** a counter divides the 25 MHz clock down to one number per second.
+- **Reset button:** the first press stops and resets the generator, and the display shows `-`. The next press starts it. The button is debounced for 10 ms, so hold it at least that long. The run/stop state is kept in flip-flops that `rst_n` does not clear. They are cleared by `ena`.
 - **UART TX (`uio[1]`):** every number is sent at 115200 baud, 8N1, as a line of text: sign, two decimal digits, CR, LF. For example `+07` or `-15`.
 - **UART RX (`uio[2]`):** takes the commands in the table below, at 115200 baud, 8N1.
 
@@ -20,7 +20,7 @@ The seed on `in0` to `in7` is read when the generator starts. Seed 0 is fine, be
 
 ## How to test
 
-Set the project clock to 50 MHz.
+Set the project clock to 25 MHz.
 
 1. Set a seed on the input switches `in0` to `in7`.
 2. Select the project. The display should show `-`, which means stopped. If it shows digits, press the reset button once.

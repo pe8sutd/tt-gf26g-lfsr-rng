@@ -17,45 +17,45 @@ module tt_um_pe8sutd_lfsr_rng (
     output wire [7:0] uio_out,  // IOs: Output path
     output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
     input  wire       ena,      // high while the design is selected
-    input  wire       clk,      // clock, 50 MHz
+    input  wire       clk,      // clock, 25 MHz
     input  wire       rst_n     // reset_n - low to reset
 );
-  localparam CLK_HZ = 50_000_000;
+  localparam CLK_HZ = 25_000_000;
   localparam DIV    = CLK_HZ / 115_200;
 
   // ------------------------------------------------------------------
   // Button section. This state must survive rst_n, because rst_n is the button.
   // It is cleared by ena, which is low until the design is selected.
   // ------------------------------------------------------------------
-  reg  [ 1:0] rst_sync;    // synchronised rst_n
+  reg  [ 2:0] rst_sync;    // synchronised rst_n, [2] = previous level
   reg         pressed;     // debounced button
-  reg  [17:0] debounce;    // 2^18 clocks = 5.2 ms
+  reg  [17:0] debounce;    // time since the last edge, stops at 2^18 clocks = 10.5 ms
   reg         run;         // toggles on every debounced press
   reg  [ 7:0] uart_seed;
   reg         uart_seed_on;
 
   wire        rst = ~rst_sync[1];
-  wire        press = (&debounce) & ~pressed;
+  wire        edge_seen = (rst_sync[2] != rst_sync[1]);
+  wire        settled = (&debounce) & ~edge_seen;  // button steady for 10.5 ms
+  wire        press = settled & rst & ~pressed;
   wire        seed_load;
   wire [ 7:0] seed_rx;
 
   always @(posedge clk or negedge ena) begin
     if (!ena) begin
-      rst_sync     <= 2'b00;
+      rst_sync     <= 3'b000;
       pressed      <= 1'b1;  // reset held during power-up is not a press
       debounce     <= 18'd0;
       run          <= 1'b0;
       uart_seed    <= 8'd0;
       uart_seed_on <= 1'b0;
     end else begin
-      rst_sync <= {rst_sync[0], rst_n};
+      rst_sync <= {rst_sync[1:0], rst_n};
 
-      if (rst == pressed) begin
-        debounce <= 18'd0;
-      end else begin
-        debounce <= debounce + 18'd1;
-        if (&debounce) pressed <= ~pressed;
-      end
+      if (edge_seen) debounce <= 18'd0;
+      else if (!settled) debounce <= debounce + 18'd1;
+
+      if (settled) pressed <= rst;
 
       if (press) begin
         run <= ~run;
@@ -67,8 +67,9 @@ module tt_um_pe8sutd_lfsr_rng (
     end
   end
 
-  // Running: started, button released, reset inactive
-  wire active = run & ~pressed & ~rst;
+  // Running: started, and the button is released and steady. Contact bounce
+  // therefore cannot restart the generator for a moment during a stop press.
+  wire active = run & settled & ~pressed & ~rst;
 
   // ------------------------------------------------------------------
   // Seed

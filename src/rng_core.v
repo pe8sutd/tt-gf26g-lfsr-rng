@@ -12,8 +12,8 @@
 `default_nettype none
 
 module rng_core #(
-    parameter TICK      = 50_000_000,  // clocks per number, normal speed
-    parameter TICK_FAST = 50_000       // clocks per number, fast mode
+    parameter TICK      = 25_000_000,  // clocks per number, normal speed
+    parameter TICK_FAST = 25_000       // clocks per number, fast mode
 ) (
     input  wire       clk,
     input  wire       hold,     // 1 = stopped, (re)load the seed
@@ -23,11 +23,11 @@ module rng_core #(
     output reg        ready,    // num holds a valid number
     output reg        new_num   // one-clock pulse when num changes
 );
-  localparam [25:0] TICK_M1 = TICK - 1;
-  localparam [25:0] FAST_M1 = TICK_FAST - 1;
+  localparam [24:0] TICK_M1 = TICK - 1;
+  localparam [24:0] FAST_M1 = TICK_FAST - 1;
 
   reg [15:0] lfsr;
-  reg [25:0] timer;
+  reg [24:0] timer;
   reg [ 4:0] steps;  // LFSR steps left for this number
   reg        busy;
 
@@ -38,13 +38,13 @@ module rng_core #(
     new_num <= 1'b0;
     if (hold) begin
       lfsr  <= {seed, ~seed};  // never all zeros, whatever the seed
-      timer <= 26'd0;
+      timer <= 25'd0;
       steps <= 5'd16;
       busy  <= 1'b1;           // first number appears right after start
       num   <= 5'd0;
       ready <= 1'b0;
     end else begin
-      timer <= tick ? 26'd0 : timer + 26'd1;
+      timer <= tick ? 25'd0 : timer + 25'd1;
       if (busy) begin
         if (steps != 5'd0) begin
           lfsr  <= {lfsr[14:0], feedback};

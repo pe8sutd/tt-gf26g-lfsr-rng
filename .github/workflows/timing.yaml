@@ -1,0 +1,23 @@
+name: timing-debug
+on:
+  push:
+    branches: [timing-debug]
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: TinyTapeout/tt-gds-action@ttgf26g
+        with:
+          pdk: gf180mcuD
+      - if: always()
+        run: |
+          cd runs/wokwi
+          D=$(ls -d *stapostpnr | tail -1); echo "== $D"; ls $D
+          cat $D/summary.rpt | cut -c1-400
+          for c in nom_ss_125C_3v00 nom_tt_025C_3v30; do
+            echo "=== $c"; cat $D/$c/ws.max.rpt $D/$c/wns.max.rpt $D/$c/tns.max.rpt
+            head -60 $D/$c/violator_list.rpt
+            echo "--- max"; head -150 $D/$c/max.rpt
+            echo "--- checks"; head -80 $D/$c/checks.rpt
+          done

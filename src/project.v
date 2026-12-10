@@ -69,7 +69,12 @@ module tt_um_pe8sutd_lfsr_rng (
 
   // Running: started, and the button is released and steady. Contact bounce
   // therefore cannot restart the generator for a moment during a stop press.
-  wire active = run & settled & ~pressed & ~rst;
+  // Registered, because it drives most of the design (timing).
+  reg active;
+  always @(posedge clk or negedge ena) begin
+    if (!ena) active <= 1'b0;
+    else      active <= run & settled & ~pressed & ~rst;
+  end
 
   // ------------------------------------------------------------------
   // Seed
